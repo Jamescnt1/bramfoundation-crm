@@ -1,4 +1,5 @@
 "use client";
+import {materialsStyles} from "./styles";
 import {useState} from "react";
 import {useSession} from "./Session";
 import type {Product} from "./data";
@@ -12,7 +13,22 @@ function exportCsv(name:string,rows:string[][]){
   a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));
   a.download=name+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-export default function Directory({accounting=false}:{accounting?:boolean}){
+export default function DirectoryPage({accounting=false}:{accounting?:boolean}) {
+  const {ready}=useSession();
+  return <main className="p-4 sm:p-6">
+    <div className="materials">
+      <style>{materialsStyles}</style>
+      <header><div>
+        <small>FOUNDATION · FMS BETA</small>
+        <h1>{accounting ? "Accounting" : "Products & Vendors"}</h1>
+        <p>{accounting ? "Map accounts and export job summaries for your accountant." : "Manage vendors, product pricing, labor and installer rates."}</p>
+      </div></header>
+      {ready ? <Directory accounting={accounting}/> : <p>Waiting for saved FMS records…</p>}
+    </div>
+  </main>;
+}
+
+function Directory({accounting=false}:{accounting?:boolean}){
   const {directory:d,update,jobs}=useSession();
   const [p,edit]=useState(blank);
   const [key,choose]=useState("");

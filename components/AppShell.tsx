@@ -247,6 +247,8 @@ function getPageTitle(pathname: string) {
     ["/calendar", "Calendar"],
     ["/tasks", "Tasks"],
     ["/materials", "Materials & Inventory"],
+    ["/products", "Products & Vendors"],
+    ["/accounting", "Accounting"],
     ["/reports", "Reports"],
     ["/settings", "Settings"],
   ];

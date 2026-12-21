@@ -21,7 +21,7 @@ export const practice={
 export default new Proxy(practice,{get:(obj,k)=>obj[k]??empty});
 `;
 writeFileSync("practice.js",mock);
-for(const file of ["app/layout.tsx","app/materials/page.tsx","app/leads/[id]/page.tsx","app/customers/page.tsx","app/customers/[id]/page.tsx"]){
+for(const file of ["app/layout.tsx","app/materials/page.tsx","app/products/page.tsx","app/accounting/page.tsx","app/leads/[id]/page.tsx","app/customers/page.tsx","app/customers/[id]/page.tsx"]){
  const text=readFileSync(file,"utf8");
  const output=text.replace(/\b(get[A-Z]\w*|requireEmployee)\(/g,(all,fn)=>text.includes("function "+fn+"(")?all:"practice."+all);
  writeFileSync(file,'import practice from "@/practice";\n'+output);

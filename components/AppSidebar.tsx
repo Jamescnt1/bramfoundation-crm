@@ -3,6 +3,8 @@
 import Link, { useLinkStatus } from "next/link";
 import {
   Package,
+  Tags,
+  Calculator,
   BarChart3,
   Building2,
   CalendarDays,
@@ -64,7 +66,11 @@ export function getNavigationItems(employee: Employee | null) {
     ? [
         { name: "Company Dashboard", href: "/company", icon: Building2 },
         ...navigation.slice(0,4),
-        ...(canUseSales(employee)?[{name:"Materials & Inventory", href:"/materials", icon:Package}]:[]),
+        ...(canUseSales(employee) ? [
+          { name: "Materials & Inventory", href: "/materials", icon: Package },
+          { name: "Products & Vendors", href: "/products", icon: Tags },
+          { name: "Accounting", href: "/accounting", icon: Calculator },
+        ] : []),
         ...navigation.slice(4),
         { name: "Reports", href: "/reports", icon: BarChart3 },
       ]
