@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Materials from "../materials/Materials";
 import JobSales from "./JobSales";
+import Overview, { SalesOverview } from "./JobOverview";
 import JobTabs from "./JobTabs";
 import type { JobWorkspaceTab } from "@/lib/features/job-sales";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -51,6 +52,7 @@ import type { JobSmsDelivery, JobSmsRecipient } from "@/components/sms/types";
 import PrintJobDetailsDialog from "@/components/jobs/PrintJobDetailsDialog";
 
 type Props = {
+  overviewIncomplete?: boolean;
   activeTab: JobWorkspaceTab;
   job: Job;
   customer: Customer | null;
@@ -96,7 +98,7 @@ type Props = {
   productionSummary: ProductionSummary;
 };
 
-export default function JobWorkspace({ salesEnabled, activeTab, job, customer, assignedEmployee, employees, installerCrews, appointmentTypes, activities, tasks, taskTypes, appointments, activityError, taskError, canChangeStatus, stages, attachments, attachmentError, canManageAttachments, canArchiveAttachments, conversation, currentEmployee, customerEmails, emailTemplates, customerEmailError, canSendCustomerEmail, customerSms, customerSmsError, canSendCustomerSms, layoutsEnabled, layouts, layoutError, canManageLayouts, canArchiveLayouts, notes, notesError, canViewNotes, canCreateNotes, canEditNotes, canDeleteNotes, materialScopes, materialCategories, productionSummary }: Props) {
+export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeTab, job, customer, assignedEmployee, employees, installerCrews, appointmentTypes, activities, tasks, taskTypes, appointments, activityError, taskError, canChangeStatus, stages, attachments, attachmentError, canManageAttachments, canArchiveAttachments, conversation, currentEmployee, customerEmails, emailTemplates, customerEmailError, canSendCustomerEmail, customerSms, customerSmsError, canSendCustomerSms, layoutsEnabled, layouts, layoutError, canManageLayouts, canArchiveLayouts, notes, notesError, canViewNotes, canCreateNotes, canEditNotes, canDeleteNotes, materialScopes, materialCategories, productionSummary }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -261,8 +263,13 @@ export default function JobWorkspace({ salesEnabled, activeTab, job, customer, a
   }, [pathname, router, searchParams]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  const stage = resolveConfiguredStage(currentStatus, stages);
+  const approval = stages.find(s=>s.slug==="approved");
+  const JobProgress = salesEnabled ? SalesOverview : Overview;
+
   function selectTab(tab: JobWorkspaceTab) {
     const params = new URLSearchParams(searchParams.toString());
+    params.delete("po");
     params.set("tab", tab);
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   }
@@ -308,7 +315,7 @@ export default function JobWorkspace({ salesEnabled, activeTab, job, customer, a
           </div>
         </div>
         {statusError ? <div className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{statusError}</div> : null}
-        <dl className="mt-3 grid gap-x-5 gap-y-2 border-t border-gray-100 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className={`mt-3 ${activeTab==="overview"?"hidden sm:grid":"grid"} gap-x-5 gap-y-2 border-t border-gray-100 pt-3 sm:grid-cols-2 lg:grid-cols-4`}>
           <Fact label="Customer" value={customer?.full_name ?? job.customer_name} />
           <Fact label="Project address" value={job.address ? <AddressLink value={job.address} className="min-h-0" /> : "Not provided"} />
           <Fact label="Next action due" value={job.next_action_due ? formatDate(job.next_action_due) : "No due date"} />
@@ -318,18 +325,34 @@ export default function JobWorkspace({ salesEnabled, activeTab, job, customer, a
       <JobHoldDialog open={holdDialogOpen} jobId={job.id} currentReason={holdReason} currentUntil={holdUntil} currentNote={holdNote} onOpenChange={setHoldDialogOpen} onSaved={(values) => { setOnHold(true); setHoldReason(values.reason); setHoldUntil(values.until); setHoldNote(values.note); router.refresh(); }} />
       <PrintJobDetailsDialog jobId={job.id} open={printDialogOpen} onOpenChange={setPrintDialogOpen} />
 
+      {activeTab==="overview" && <JobProgress
+        facts={{
+          job:job.id, appointments, scopes:materialScopes, hold:onHold, installation:currentInstallationRequired,
+          incomplete:!!overviewIncomplete,
+          approved:stage && approval ? stage.sort_order>=approval.sort_order : ["Approved","Materials Ordered","Install Scheduled"].includes(currentStatus),
+          terminal:!!stage?.terminal || currentStatus==="Complete",
+          lost:stage?.slug==="lost" || currentStatus==="Lost",
+        }}
+        owner={employeeName==="Unassigned"?"Not verified":employeeName}
+        due={job.next_action_due?formatDate(job.next_action_due):"Not verified"}
+        select={selectTab}
+      />}
       <JobTabs activeTab={activeTab} selectTab={selectTab} layoutsEnabled={layoutsEnabled} salesEnabled={salesEnabled}/>
 
       <div className="rounded-b-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
-        {salesEnabled && activeTab==="materials" && <Materials jobId={job.id}/>}
+        {salesEnabled && activeTab==="materials" && <Materials jobId={job.id} initialOrder={searchParams.get("po")??""}/>}
         {salesEnabled && (
           <section hidden={activeTab !== "sales"} aria-label="Sales">
             <JobSales job={job} customer={customer} qf={currentQfNumber} status={currentStatus}/>
           </section>
         )}
         {activeTab === "overview" ? (
-          <section>
-            <WorkspaceSectionHeader title="Overview" description="Operational summary and the next work requiring attention." />
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold text-primary">Contacts, appointments &amp; recent activity</summary>
+            <dl className="mt-3 grid gap-2 sm:hidden">
+              <Fact label="Project address" value={job.address ? <AddressLink value={job.address}/> : "Not provided"} />
+              <Fact label="Created" value={formatDate(job.created_at)} />
+            </dl>
             <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
               <div className="space-y-3">
                 <div className="grid gap-3 lg:grid-cols-[minmax(240px,0.8fr)_minmax(0,1.2fr)]">
@@ -401,7 +424,7 @@ export default function JobWorkspace({ salesEnabled, activeTab, job, customer, a
 
               </div>
             </div>
-          </section>
+          </details>
         ) : null}
 
         {activeTab === "timeline" ? (

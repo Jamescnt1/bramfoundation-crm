@@ -175,6 +175,7 @@ export default async function JobWorkspacePage({ params, searchParams }: Props) 
         </Link>
         <div className="mt-4">
           <JobWorkspace
+            overviewIncomplete={Boolean(appointmentsResult.error || materialScopesResult.error)}
             salesEnabled={salesEnabled}
             activeTab={activeTab}
             job={job}
