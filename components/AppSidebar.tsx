@@ -67,6 +67,7 @@ export function getNavigationItems(employee: Employee | null) {
         { name: "Company Dashboard", href: "/company", icon: Building2 },
         ...navigation.slice(0,4),
         ...(canUseSales(employee) ? [
+          { name: "Work Orders", href: "/work-orders", icon: CheckSquare },
           { name: "Materials & Inventory", href: "/materials", icon: Package },
           { name: "Products & Vendors", href: "/products", icon: Tags },
           { name: "Accounting", href: "/accounting", icon: Calculator },

@@ -10,7 +10,7 @@ const line=z.strictObject({id,description:text,kind:z.enum(kinds),sku:text.optio
 const doc=z.strictObject({id,kind:z.enum(["EST","SO","CO","INV"]),status:z.enum(["Approved","Issued","Superseded","Declined","Draft"]),source:id.optional(),origin:id.optional(),title:text,notes:text,lines:z.array(line),credit:z.boolean().optional(),charges:map.optional(),created:text});
 const price=z.string().regex(/^\d{1,7}(\.\d{1,2})?$/);
 const product=z.strictObject({sku:id,brand:text,qf:z.array(text).length(33).optional(),heading:z.boolean().optional(),dropped:z.boolean().optional(),productType:text.optional(),kind:z.enum(["Material","Labor"]),description:id,unit:id,sell:price,cost:price,vendor:text.optional(),color:text.optional(),pack:text.optional(),waste:text.optional(),freight:text.optional(),accessories:text.optional()});
-const work=z.strictObject({id,job:z.uuid(),source:id,crew:id,phase:id,start:id,end:id,pickup:text,reference:text,lines:z.array(line).min(1)});
+const work=z.strictObject({site:text.optional(),instructions:text.optional(),materials:z.array(id).optional(),id,job:z.uuid(),source:id,crew:id,phase:id,start:id,end:id,pickup:text,reference:text,lines:z.array(line).min(1)});
 const order=z.strictObject({id,key:text,sku:id,vendor:id,quantity:qty,reference:text.optional(),eta:text.optional(),receipts:z.array(z.strictObject({ref:id,quantity:qty}))});
 const apSchema=z.strictObject({
  accounts:z.array(id.max(80).refine(x=>!/[0-9]{5}/.test(x))),
@@ -21,7 +21,7 @@ const apSchema=z.strictObject({
 export const schema=z.strictObject({revision:z.int().nonnegative(),data:z.strictObject({
  jobs:z.record(z.uuid(),z.strictObject({name:text,book:z.strictObject({active:id,docs:z.array(doc).min(1)})})),
  stock:z.strictObject({reserved:z.record(text,qty),orders:z.array(order)}),
- directory:z.strictObject({ap:apSchema.optional(),products:z.array(product),vendors:z.array(id),rates:z.array(z.strictObject({installer:id,sku:id,level:id,pay:price})),work:z.array(work),accounts:z.record(id,text)})
+ directory:z.strictObject({closures:z.array(z.strictObject({completedOn:z.iso.date().optional(),order:id,status:z.enum(["Cancelled","Completed"]),note:text.trim().min(1)})).optional(),ap:apSchema.optional(),products:z.array(product),vendors:z.array(id),rates:z.array(z.strictObject({installer:id,sku:id,level:id,pay:price})),work:z.array(work),accounts:z.record(id,text)})
 })});
 function check(ok:unknown){if(!ok)throw Error("Invalid revision")}
 function unique(keys:string[]){check(new Set(keys).size===keys.length)}
@@ -87,10 +87,29 @@ export function validate(data:Data,prev:Data){
  }
  check(same(prev.directory.work,directory.work.slice(0,prev.directory.work.length)));
  unique(directory.work.map(w=>w.id));
- unique(directory.work.flatMap(w=>w.lines.map(l=>JSON.stringify([w.job,w.source,l.id]))));
+ const closed=directory.closures??[],oldClosed=prev.directory.closures??[];
+ check(same(oldClosed,closed.slice(0,oldClosed.length)));
+ unique(closed.map(c=>c.order));
+ for(const c of closed)check(directory.work.some(w=>w.id===c.order)&&((c.status==="Completed")===!!c.completedOn));
+ const active=directory.work.filter(w=>!closed.some(c=>c.order===w.id&&c.status==="Cancelled"));
+ unique(active.flatMap(w=>w.lines.map(l=>JSON.stringify([w.job,w.source,l.id]))));
  for(const w of directory.work){
   const source=jobs[w.job]?.book.docs.find(x=>x.id===w.source);
   check(source?.status==="Approved"&&!source.credit&&["SO","CO"].includes(source.kind)&&w.start<w.end);
+  const added=!prev.directory.work.some(old=>old.id===w.id);
+  const credited=(id:string)=>jobs[w.job].book.docs.some(d=>d.credit&&d.source===w.source&&d.lines.some(l=>l.id===id));
+  if(added||closed.slice(oldClosed.length).some(c=>c.order===w.id&&c.status==="Completed")){
+    check(!w.lines.some(l=>credited(l.id))&&!w.materials?.some(credited));
+  }
+  if(added){
+    check(!!w.crew.trim()&&!!w.phase.trim()&&!!w.pickup.trim()===!!w.reference.trim());
+    unique(w.materials??[]);
+    for(const id of w.materials??[])check(source?.lines.some(l=>l.id===id&&l.kind==="Material"));
+    for(const l of w.lines){
+      const original=source?.lines.find(x=>x.id===l.id);
+      check(original?.kind==="Labor"&&same({...original,cost:l.cost,basis:l.basis},l));
+    }
+  }
   for(const l of w.lines)check(l.kind==="Labor"&&source?.lines.some(x=>x.id===l.id&&x.description===l.description&&x.quantity===l.quantity)&&calculate([l]).direct>=0);
  }
 }
