@@ -18,7 +18,7 @@ await tab("Sales");
 await p.locator('.book summary').first().click();
 await click("Add · $4.50/SF");await field("Quantity","1000");
 await tab("Materials");await check("Approve a sale");
-await tab("Sales");await click("Approve & convert");await click("Confirm");
+await tab("Sales");await click("Approve & convert");await p.locator("dialog[open] input[type=checkbox]").check();await click("Confirm");
 await tab("Materials");await click("Reserve 250 SF");await field("Vendor","Practice Supply");
 await click("Create PO · 750 SF");await click("Purchase orders");
 await field("Vendor reference","ABC-123");await field("ETA","2027-03-01");await click("Confirm order");await check("Stock unchanged");

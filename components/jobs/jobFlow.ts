@@ -266,8 +266,8 @@ export function jobFlow(f: Facts, data?: Data) {
       2,
       "Assign remaining labor on " + labor.id,
       "Choose the crew, phase and dates in Installer work orders.",
-      "Open Sales",
-      "sales",
+      "Open Install",
+      "production",
     );
   if (unscheduled || (!installs.length && (f.installation || open.length)))
     return action(

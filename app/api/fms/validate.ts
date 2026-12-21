@@ -7,7 +7,7 @@ import {needs,received,balance} from "@/components/materials/model";
 import type {Data} from "@/components/materials/data";
 const text=z.string().max(4000),id=z.string().min(1).max(120),qty=z.int().positive(),map=z.record(id,qty);
 const line=z.strictObject({id,description:text,kind:z.enum(kinds),sku:text.optional(),brand:text.optional(),unit:text,quantity:text,sell:text,cost:text,basis:z.enum(["unit","total"]),crew:text,phase:text,start:text,end:text});
-const doc=z.strictObject({id,kind:z.enum(["EST","SO","CO","INV"]),status:z.enum(["Approved","Issued","Superseded","Declined","Draft"]),source:id.optional(),origin:id.optional(),title:text,notes:text,lines:z.array(line),credit:z.boolean().optional(),charges:map.optional(),created:text});
+const doc=z.strictObject({planned:z.literal(true).optional(),id,kind:z.enum(["EST","SO","CO","INV"]),status:z.enum(["Approved","Issued","Superseded","Declined","Draft"]),source:id.optional(),origin:id.optional(),title:text,notes:text,lines:z.array(line),credit:z.boolean().optional(),charges:map.optional(),created:text});
 const price=z.string().regex(/^\d{1,7}(\.\d{1,2})?$/);
 const product=z.strictObject({sku:id,brand:text,qf:z.array(text).length(33).optional(),heading:z.boolean().optional(),dropped:z.boolean().optional(),productType:text.optional(),kind:z.enum(["Material","Labor"]),description:id,unit:id,sell:price,cost:price,vendor:text.optional(),color:text.optional(),pack:text.optional(),waste:text.optional(),freight:text.optional(),accessories:text.optional()});
 const work=z.strictObject({site:text.optional(),instructions:text.optional(),materials:z.array(id).optional(),id,job:z.uuid(),source:id,crew:id,phase:id,start:id,end:id,pickup:text,reference:text,lines:z.array(line).min(1)});
@@ -41,11 +41,13 @@ export function validate(data:Data,prev:Data){
    check(next&&next.kind===old.kind&&(old.status==="Draft"||same(old,next)));
   }
   for(const d of docs){
+   if(d.planned)check(d.status==="Approved"&&!d.credit&&(d.kind==="SO"||d.kind==="CO"));
    unique(d.lines.map(l=>l.id));
    if(d.status==="Draft"){check(!d.charges&&!d.credit&&d.kind!=="SO");continue}
    if(d.status==="Declined"||d.status==="Superseded"){check(d.kind==="EST");continue}
    check(calculate(d.lines).total>0);
    const parent=docs.find(p=>p.id===d.source);
+   if(d.kind==="SO")check(docs.filter(other=>other.kind==="SO"&&other.source===d.source).length===1);
    if(d.kind==="SO")check(parent?.kind==="EST"&&parent.status==="Approved"&&same(parent.lines,d.lines));
    if(d.kind==="CO"||d.kind==="INV")check(parent?.status==="Approved"&&!parent.credit&&(parent.kind==="SO"||parent.kind==="CO"));
    if(d.kind==="INV"){

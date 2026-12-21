@@ -22,7 +22,7 @@ async function run(){
   await click("Duplicate");await click("Revise");await click("Confirm");
   check("nav[aria-label='Sales documents']","Superseded");
   check(".metrics","$0.00");
-  await click("Approve & convert");await click("Confirm");
+  await click("Approve & convert");first("dialog[open] input[type=checkbox]").click();await pause();await click("Confirm");
   check(".metrics","$4,500.00");
   await click("Invoice or remove");
   await change(".billing input","2000");await click("Create invoice");await click("Confirm");
@@ -38,7 +38,7 @@ async function run(){
   check(".statement","$2,500.00");
   await click("From SO-01");await click("+ Change order");
   await click("Add from catalog");await click("Add · $42/");
-  await click("Approve change");await click("Confirm");
+  await click("Approve change");first("dialog[open] input[type=checkbox]").click();await pause();await click("Confirm");
   check(".metrics","$4,542.00");
   await click("Invoice or remove");await click("All remaining");
   await click("Remove scope");await click("Confirm");
@@ -66,7 +66,7 @@ async function run(){
   await pick(create,"CO");check(".summary","$0.00");
   await pick(create,"INV");check(".summary","$0.00");
   await click("EST-04 · Draft");
-  await click("Approve & convert");await click("Confirm");
+  await click("Approve & convert");first("dialog[open] input[type=checkbox]").click();await pause();await click("Confirm");
   await pick(convert,"INV");
   check(".summary","$42.00");
   await click("Issue invoice");await click("Confirm");

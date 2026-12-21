@@ -2,6 +2,7 @@ import {calculate,type Line} from "./estimate";
 
 export type Kind="EST"|"SO"|"CO"|"INV";
 export type Doc={
+  planned?:boolean;
   id:string; kind:Kind; title:string; notes:string; source?:string;
   status:"Draft"|"Superseded"|"Approved"|"Declined"|"Issued";
   lines:Line[]; credit?:boolean;

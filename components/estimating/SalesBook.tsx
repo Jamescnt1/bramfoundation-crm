@@ -1,5 +1,6 @@
 "use client";
-import WorkOrders from "./WorkOrders";
+import {approvalPlan,crews} from "./approval";
+import Link from "next/link";
 import {liveFms} from "../../lib/features/job-sales";
 import {useJobBook,useSession} from "../materials/Session";
 import {useState} from "react";
@@ -14,14 +15,17 @@ function display(d:Doc){
 const labels={EST:"Estimates",SO:"Sales",CO:"Change orders",INV:"Invoices"};
 
 export default function SalesBook({jobId,header,context}:{jobId:string;header:React.ReactNode;context:EstimateContext}){
-  const {ready,directory}=useSession();
+  const session=useSession();
+  const {ready,directory}=session;
+  const [notice,notify]=useState("");
+  const [verified,verify]=useState(false);
   const [book,setBook]=useJobBook(jobId,context.job);
   const [collapsed,collapse]=useState(false);
   const [costs,showCosts]=useState(true);
   const [whole,setWhole]=useState(false);
   const [error,report]=useState("");
   const [inputs,enter]=useState<Record<string,string>>({});
-  const [confirming,confirm]=useState<{action:Action;charges:Record<string,number>;summary:string}|null>(null);
+  const [confirming,confirm]=useState<{action:Action;charges:Record<string,number>;summary:string;plan?:ReturnType<typeof approvalPlan>}|null>(null);
   if(!ready)return <p>Waiting for saved FMS records…</p>;
   const d=book.docs.find(x=>x.id===book.active)!;
   const draft=d.status==="Draft";
@@ -34,7 +38,17 @@ export default function SalesBook({jobId,header,context}:{jobId:string;header:Re
     setBook(prev=>({...prev,docs:prev.docs.map(x=>x.id===d.id?{...x,...fields}:x)}));
   }
   function perform(action:Action,charges:Record<string,number>={}){
-    try{setBook(transition(book,action,charges));reset()}
+    try{
+      const next=transition(book,action,charges);
+      if(confirming?.plan){
+        if(!verified)return;
+        const plan=approvalPlan(jobId,context.job,next,session);
+        if(JSON.stringify(plan)!==JSON.stringify(confirming.plan))throw Error("Stock or scope changed. Review approval again.");
+        next.docs=next.docs.map(doc=>doc.id===next.active?{...doc,planned:true}:doc);
+        session.setStock(plan.stock);
+      }
+      setBook(next);reset();notify("");
+    }
     catch(e){report((e as Error).message);confirm(null)}
   }
   function request(action:Action){
@@ -47,7 +61,9 @@ export default function SalesBook({jobId,header,context}:{jobId:string;header:Re
       }
       const result=transition(book,action,charges);
       const target=result.docs.find(x=>x.id===result.active)!;
-      confirm({action,charges,summary:action==="Simulate payment"?d.id+" · Practice payment of "+money(charges.payment):d.id+" · "+d.title+" → "+target.id+" · "+display(target)});
+      verify(false);
+      const plan=action==="Approve & convert"||action==="Approve change"?approvalPlan(jobId,context.job,result,session):undefined;
+      confirm({action,charges,plan,summary:action==="Simulate payment"?d.id+" · Practice payment of "+money(charges.payment):d.id+" · "+d.title+" → "+target.id+" · "+display(target)});
       report("");
     }catch(e){report((e as Error).message)}
   }
@@ -130,10 +146,26 @@ export default function SalesBook({jobId,header,context}:{jobId:string;header:Re
         {confirming&&<dialog open ref={el=>{if(el&&!el.matches(":modal")){el.close();el.showModal()}}} onCancel={()=>confirm(null)}>
           <h2>{confirming.action}?</h2><p>{confirming.summary}</p>
           <p>{confirming.action==="Simulate payment"?"Simulation only. No money will move.":"This locks the selected scope in this document."}</p>
+          {confirming.plan&&<>
+            <div className="max-h-52 overflow-auto">{confirming.plan.summary.map((item,i)=><p key={i}>{item}</p>)}</div>
+            <p>{confirming.plan.count} scheduling {confirming.plan.count===1?"task":"tasks"} on save · No orders sent or appointments booked.</p>
+            <label className="my-4 flex items-center gap-3"><input type="checkbox" checked={verified} onChange={e=>verify(e.target.checked)}/> I verified customer approval and reviewed this scope.</label>
+          </>}
           <button onClick={()=>confirm(null)}>Cancel</button>{" "}
-          <button className="primary" onClick={()=>perform(confirming.action,confirming.charges)}>Confirm</button>
+          <button className="primary disabled:opacity-50" disabled={!!confirming.plan&&!verified} onClick={()=>perform(confirming.action,confirming.charges)}>Confirm</button>
         </dialog>}
-        {costs&&!d.credit&&d.status==="Approved"&&(d.kind==="SO"||d.kind==="CO")&&<WorkOrders key={d.id} job={jobId} source={d} docs={book.docs} name={context.job} address={context.address}/>}
+        {d.planned&&<details className="billing">
+          <summary>Approved scope · {session.stock.orders.filter(o=>JSON.parse(o.key)[0]===jobId&&JSON.parse(o.key)[1]===d.id).length} internal POs · {crews(d.lines).length} labor groups</summary>
+          <p>Save FMS changes, then review Materials, Installer work orders and Tasks. Unmatched products or vendors require manual review.</p>
+          {liveFms&&crews(d.lines).length>0&&<button onClick={async()=>{
+            try{
+              const r=await fetch("/api/fms?"+new URLSearchParams({job:jobId,retrySchedule:d.id}),{method:"POST",headers:{"x-fms-employee":session.employee??""}});
+              notify(r.ok?"Scheduling tasks verified.":"Save the sale first or retry scheduling.");
+            }catch{notify("Scheduling unavailable. Retry later.")}
+          }}>Retry scheduling tasks</button>}
+          <p role="status">{notice}</p>
+        </details>}
+        {costs&&!d.credit&&d.status==="Approved"&&(d.kind==="SO"||d.kind==="CO")&&<div className="flex flex-wrap gap-4 py-2 font-semibold text-primary"><Link href={`/leads/${jobId}?tab=materials`}>Review materials</Link><Link href={`/leads/${jobId}?tab=production`}>Installer work orders</Link><Link href={`/leads/${jobId}?tab=tasks`}>Scheduling tasks</Link></div>}
         {open.length>0&&<details className="billing"><summary>Invoice or remove scope · {money(open.reduce((sum,r)=>sum+r.remaining,0))} available</summary>
           <p>Enter a progress amount or select full lines. Leave unrelated rows blank. Tax is a separate line.</p>
           {[...new Set(open.map(r=>r.line.phase.trim()).filter(Boolean))].map(phase=>

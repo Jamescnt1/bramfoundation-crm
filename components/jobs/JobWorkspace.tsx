@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Materials from "../materials/Materials";
+import InstallOrders from "./InstallOrders";
 import JobSales from "./JobSales";
 import Overview, { SalesOverview } from "./JobOverview";
 import JobTabs from "./JobTabs";
@@ -300,12 +301,12 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <QuickButton onClick={() => selectTab("tasks")}><CheckSquare /> Add Task</QuickButton>
-            <QuickButton onClick={() => schedule()}><CalendarPlus /> Schedule</QuickButton>
-            <Link href={`/leads/${job.id}/edit`} className="foundation-primary-action min-h-9 gap-1.5 rounded-md px-3 py-1.5 text-xs"><Pencil className="h-3.5 w-3.5" /> Edit Job Info</Link>
+            <Link href={`/leads/${job.id}/edit`} className="foundation-secondary-action min-h-9 gap-1.5 rounded-md px-3 py-1.5 text-xs"><Pencil className="h-3.5 w-3.5" /> Edit Job Info</Link>
             <DropdownMenu>
               <DropdownMenuTrigger className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-gray-300 text-gray-600 hover:bg-gray-50" aria-label="More job actions"><MoreHorizontal className="h-4 w-4" /></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => selectTab("tasks")}><CheckSquare /> Add Task</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => schedule()}><CalendarPlus /> Schedule</DropdownMenuItem>
                 {customer ? <DropdownMenuItem onClick={() => router.push(`/customers/${customer.id}`)}><UserRound /> Open Customer</DropdownMenuItem> : null}
                 <DropdownMenuItem onClick={() => router.push(`/leads/${job.id}/copy`)}><Copy /> Copy Job</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setPrintDialogOpen(true)}><Printer /> Print Job Details</DropdownMenuItem>
@@ -488,6 +489,7 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
 
         {activeTab === "production" ? (
           <section>
+            {salesEnabled&&<InstallOrders job={job.id} name={job.customer_name} address={job.address??""}/>}
             <ProductionWorkspace jobId={job.id} scopes={materialScopes} categories={materialCategories} summary={productionSummary} appointments={appointments} installationRequired={currentInstallationRequired} onSchedule={(scopeId, type = "installation") => schedule(type, scopeId ? [scopeId] : [])} onEditInstallation={editInstallation} />
           </section>
         ) : null}
