@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import Materials from "../materials/Materials";
+import JobSales from "./JobSales";
+import JobTabs from "./JobTabs";
+import type { JobWorkspaceTab } from "@/lib/features/job-sales";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CalendarPlus, CheckSquare, CirclePause, Copy, MoreHorizontal, Pencil, Play, Printer, UserRound } from "lucide-react";
@@ -75,6 +79,7 @@ type Props = {
   customerSms: JobSmsDelivery[];
   customerSmsError?: string;
   canSendCustomerSms: boolean;
+  salesEnabled: boolean;
   layoutsEnabled: boolean;
   layouts: JobLayout[];
   layoutError?: string;
@@ -91,25 +96,7 @@ type Props = {
   productionSummary: ProductionSummary;
 };
 
-export type JobWorkspaceTab =
-  | "overview"
-  | "notes"
-  | "timeline"
-  | "tasks"
-  | "calendar"
-  | "production"
-  | "files"
-  | "photos"
-  | "layouts"
-  | "communications";
-
-const baseNav = [
-  ["overview", "Overview"], ["notes", "Notes"], ["timeline", "Timeline"], ["tasks", "Tasks"],
-  ["calendar", "Calendar"], ["production", "Production"], ["files", "Files"], ["photos", "Photos"],
-  ["communications", "Communications"],
-] as const;
-
-export default function JobWorkspace({ activeTab, job, customer, assignedEmployee, employees, installerCrews, appointmentTypes, activities, tasks, taskTypes, appointments, activityError, taskError, canChangeStatus, stages, attachments, attachmentError, canManageAttachments, canArchiveAttachments, conversation, currentEmployee, customerEmails, emailTemplates, customerEmailError, canSendCustomerEmail, customerSms, customerSmsError, canSendCustomerSms, layoutsEnabled, layouts, layoutError, canManageLayouts, canArchiveLayouts, notes, notesError, canViewNotes, canCreateNotes, canEditNotes, canDeleteNotes, materialScopes, materialCategories, productionSummary }: Props) {
+export default function JobWorkspace({ salesEnabled, activeTab, job, customer, assignedEmployee, employees, installerCrews, appointmentTypes, activities, tasks, taskTypes, appointments, activityError, taskError, canChangeStatus, stages, attachments, attachmentError, canManageAttachments, canArchiveAttachments, conversation, currentEmployee, customerEmails, emailTemplates, customerEmailError, canSendCustomerEmail, customerSms, customerSmsError, canSendCustomerSms, layoutsEnabled, layouts, layoutError, canManageLayouts, canArchiveLayouts, notes, notesError, canViewNotes, canCreateNotes, canEditNotes, canDeleteNotes, materialScopes, materialCategories, productionSummary }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -166,10 +153,6 @@ export default function JobWorkspace({ activeTab, job, customer, assignedEmploye
     customerName: customer?.full_name ?? job.customer?.full_name,
     jobName: job.customer_name,
   });
-  const nav: ReadonlyArray<readonly [JobWorkspaceTab, string]> = layoutsEnabled
-    ? [...baseNav.slice(0, 7), ["layouts", "Layouts"], ...baseNav.slice(7)]
-    : baseNav;
-
   async function requestStatusChange(nextStatus: PipelineStage) {
     if (resolveConfiguredStage(currentStatus, stages)?.slug === nextStatus) return;
     const approvedStage = stages.find((stage) => stage.slug === "approved");
@@ -335,26 +318,15 @@ export default function JobWorkspace({ activeTab, job, customer, assignedEmploye
       <JobHoldDialog open={holdDialogOpen} jobId={job.id} currentReason={holdReason} currentUntil={holdUntil} currentNote={holdNote} onOpenChange={setHoldDialogOpen} onSaved={(values) => { setOnHold(true); setHoldReason(values.reason); setHoldUntil(values.until); setHoldNote(values.note); router.refresh(); }} />
       <PrintJobDetailsDialog jobId={job.id} open={printDialogOpen} onOpenChange={setPrintDialogOpen} />
 
-      <nav className="job-workspace-tabs sticky top-0 z-20 mt-3 flex gap-1 overflow-x-auto overflow-y-hidden rounded-t-lg border border-blue-700 border-b-0 bg-blue-600 px-2 pt-2 shadow-sm" role="tablist" aria-label="Job workspace sections">
-        {nav.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === id}
-            onClick={() => selectTab(id)}
-            className={`min-h-10 whitespace-nowrap rounded-t-md border px-3 py-2 text-xs font-semibold transition ${
-              activeTab === id
-                ? "relative -mb-px border-blue-200 border-b-white bg-white text-blue-800"
-                : "border-transparent text-white hover:bg-blue-700 hover:text-white"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <JobTabs activeTab={activeTab} selectTab={selectTab} layoutsEnabled={layoutsEnabled} salesEnabled={salesEnabled}/>
 
       <div className="rounded-b-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
+        {salesEnabled && activeTab==="materials" && <Materials jobId={job.id}/>}
+        {salesEnabled && (
+          <section hidden={activeTab !== "sales"} aria-label="Sales">
+            <JobSales job={job} customer={customer} qf={currentQfNumber} status={currentStatus}/>
+          </section>
+        )}
         {activeTab === "overview" ? (
           <section>
             <WorkspaceSectionHeader title="Overview" description="Operational summary and the next work requiring attention." />

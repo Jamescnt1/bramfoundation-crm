@@ -1,6 +1,8 @@
+import { getCurrentEmployee } from "@/lib/services/employees";
+import { canUseSales, resolveJobTab } from "@/lib/features/job-sales";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import JobWorkspace, { type JobWorkspaceTab } from "@/components/jobs/JobWorkspace";
+import JobWorkspace from "@/components/jobs/JobWorkspace";
 import type { JobAttachment } from "@/components/attachments/types";
 import type { CalendarAppointment } from "@/components/calendar/types";
 import type { CustomerEmail, EmailTemplate } from "@/components/email/types";
@@ -36,27 +38,12 @@ type Props = {
   searchParams: Promise<{ tab?: string }>;
 };
 
-const tabs: JobWorkspaceTab[] = [
-  "overview",
-  "notes",
-  "timeline",
-  "tasks",
-  "calendar",
-  "production",
-  "files",
-  "photos",
-  "layouts",
-  "communications",
-];
-
 export const dynamic = "force-dynamic";
 
 export default async function JobWorkspacePage({ params, searchParams }: Props) {
   const [{ id }, { tab }] = await Promise.all([params, searchParams]);
-  const requestedTab = tab === "installations" ? "production" : tab;
-  const activeTab = tabs.includes(requestedTab as JobWorkspaceTab) && (requestedTab !== "layouts" || LAYOUTS_BETA_ENABLED)
-    ? (requestedTab as JobWorkspaceTab)
-    : "overview";
+  const salesEnabled = canUseSales(await getCurrentEmployee());
+  const activeTab = resolveJobTab(tab, salesEnabled, LAYOUTS_BETA_ENABLED);
   const requestedPermissions: PermissionKey[] = ["pipeline.manage"];
   if (activeTab === "notes") requestedPermissions.push("job_notes.view", "job_notes.create", "job_notes.edit", "job_notes.delete");
   if (activeTab === "files" || activeTab === "photos" || activeTab === "communications") requestedPermissions.push("attachments.manage", "attachments.archive");
@@ -188,6 +175,7 @@ export default async function JobWorkspacePage({ params, searchParams }: Props) 
         </Link>
         <div className="mt-4">
           <JobWorkspace
+            salesEnabled={salesEnabled}
             activeTab={activeTab}
             job={job}
             customer={customerResult.value}

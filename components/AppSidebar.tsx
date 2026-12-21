@@ -2,6 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import {
+  Package,
   BarChart3,
   Building2,
   CalendarDays,
@@ -17,6 +18,8 @@ import { usePathname } from "next/navigation";
 import FoundationBrand from "@/components/branding/FoundationBrand";
 import type { Employee } from "@/lib/services/employees";
 import { canViewCompanyDashboard } from "@/lib/auth/roles";
+
+import {canUseSales} from "@/lib/features/job-sales";
 
 const navigation = [
   {
@@ -60,7 +63,9 @@ export function getNavigationItems(employee: Employee | null) {
   return employee && canViewCompanyDashboard(employee.role)
     ? [
         { name: "Company Dashboard", href: "/company", icon: Building2 },
-        ...navigation,
+        ...navigation.slice(0,4),
+        ...(canUseSales(employee)?[{name:"Materials & Inventory", href:"/materials", icon:Package}]:[]),
+        ...navigation.slice(4),
         { name: "Reports", href: "/reports", icon: BarChart3 },
       ]
     : navigation;

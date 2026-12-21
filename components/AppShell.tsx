@@ -1,5 +1,7 @@
 "use client";
 
+import {MaterialsSession} from "./materials/Session";
+import {canUseSales} from "@/lib/features/job-sales";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -188,7 +190,7 @@ export default function AppShell({
             </div>
           </div>
         </header>
-        <div className="w-full min-w-0 max-w-full overflow-x-hidden [@supports(overflow:clip)]:overflow-x-clip">{children}</div>
+        <div className="w-full min-w-0 max-w-full overflow-x-hidden [@supports(overflow:clip)]:overflow-x-clip">{canUseSales(employee)?<MaterialsSession employee={employee?.id} key={employee?.id}>{children}</MaterialsSession>:children}</div>
       </div>
       {employee && profilePhotoOpen ? (
         <ProfilePhotoDialog employee={employee} open onOpenChange={setProfilePhotoOpen} />
@@ -244,6 +246,7 @@ function getPageTitle(pathname: string) {
     ["/pipeline", "Sales Pipeline"],
     ["/calendar", "Calendar"],
     ["/tasks", "Tasks"],
+    ["/materials", "Materials & Inventory"],
     ["/reports", "Reports"],
     ["/settings", "Settings"],
   ];
