@@ -13,6 +13,7 @@ export const steps = [
 ] as const;
 export type Facts = {
   job: string;
+  customerId?: string | null;
   approved: boolean;
   terminal: boolean;
   lost: boolean;
@@ -122,6 +123,22 @@ export function jobFlow(f: Facts, data?: Data) {
       " sent on calendar"
     : "Dispatch not verified";
   const summary = {
+    records: {
+      docs,
+      sales,
+      items,
+      approved,
+      blocked,
+      short,
+      installs,
+      dispatch,
+      sent,
+      orders,
+      labor,
+      open,
+      unscheduled,
+      scopes,
+    },
     material,
     calendar,
     work,

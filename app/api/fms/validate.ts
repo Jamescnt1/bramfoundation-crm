@@ -21,12 +21,15 @@ const apSchema=z.strictObject({
 export const schema=z.strictObject({revision:z.int().nonnegative(),data:z.strictObject({
  jobs:z.record(z.uuid(),z.strictObject({name:text,book:z.strictObject({active:id,docs:z.array(doc).min(1)})})),
  stock:z.strictObject({reserved:z.record(text,qty),orders:z.array(order)}),
- directory:z.strictObject({closures:z.array(z.strictObject({completedOn:z.iso.date().optional(),order:id,status:z.enum(["Cancelled","Completed"]),note:text.trim().min(1)})).optional(),ap:apSchema.optional(),products:z.array(product),vendors:z.array(id),rates:z.array(z.strictObject({installer:id,sku:id,level:id,pay:price})),work:z.array(work),accounts:z.record(id,text)})
+ directory:z.strictObject({verifications:z.array(z.strictObject({job:z.uuid(),name:z.enum(["Signature","Installer bill","Pay installer","Send invoice","Receive payment"]),scope:z.string().min(2).max(100000),reference:z.string().trim().max(160)})).optional(),closures:z.array(z.strictObject({completedOn:z.iso.date().optional(),order:id,status:z.enum(["Cancelled","Completed"]),note:text.trim().min(1)})).optional(),ap:apSchema.optional(),products:z.array(product),vendors:z.array(id),rates:z.array(z.strictObject({installer:id,sku:id,level:id,pay:price})),work:z.array(work),accounts:z.record(id,text)})
 })});
 function check(ok:unknown){if(!ok)throw Error("Invalid revision")}
 function unique(keys:string[]){check(new Set(keys).size===keys.length)}
 export function validate(data:Data,prev:Data){
  const {stock,jobs,directory}=data;
+ const prior=prev.directory.verifications??[],refs=directory.verifications??[];
+ check(same(prior,refs.slice(0,prior.length)));
+ for(const v of refs.slice(prior.length))check(!!jobs[v.job]);
  const before=prev.directory.ap??emptyAP,after=directory.ap??emptyAP;
  for(const key of ["accounts","bills","payments"] as const)check(same(before[key],after[key].slice(0,before[key].length)));
  checkAP(after,stock,jobs,before);

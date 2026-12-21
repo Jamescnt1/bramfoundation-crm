@@ -265,7 +265,7 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
 
   function selectTab(tab: JobWorkspaceTab) {
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("po");
+    params.delete("po");params.delete("orders");
     params.set("tab", tab);
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   }
@@ -280,7 +280,7 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
               <h1 className="min-w-0 text-xl font-bold text-gray-950 sm:text-2xl" title={workspaceTitle}>{workspaceTitle}</h1>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <PipelineStatusControl status={currentStatus} disabled={statusSaving} canChange={canChangeStatus} stages={stages} onChange={(status) => void requestStatusChange(status)} />
+              <div id="job-stage"><PipelineStatusControl status={currentStatus} disabled={statusSaving} canChange={canChangeStatus} stages={stages} onChange={(status) => void requestStatusChange(status)} /></div>
               {currentQfNumber || missingRequiredQfNumber ? (
                 <span className={`rounded-md px-2 py-1 text-xs font-semibold ${missingRequiredQfNumber ? "bg-red-50 text-red-700 ring-1 ring-red-200" : "bg-gray-100 text-gray-900"}`}>
                   {currentQfNumber ? `QF# ${currentQfNumber}` : "QF# required"}
@@ -323,7 +323,7 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
 
       {activeTab==="overview" && <JobProgress
         facts={{
-          job:job.id, appointments, scopes:materialScopes, hold:onHold, installation:currentInstallationRequired,
+          job:job.id, customerId:job.customer_id, appointments, scopes:materialScopes, hold:onHold, installation:currentInstallationRequired,
           incomplete:!!overviewIncomplete,
           approved:stage && approval ? stage.sort_order>=approval.sort_order : ["Approved","Materials Ordered","Install Scheduled"].includes(currentStatus),
           terminal:!!stage?.terminal || currentStatus==="Complete",
@@ -331,12 +331,17 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
         }}
         owner={employeeName==="Unassigned"?"Not verified":employeeName}
         due={job.next_action_due?formatDate(job.next_action_due):"Not verified"}
+        closeJob={()=>{
+          const button=document.querySelector<HTMLButtonElement>("#job-stage button");
+          if(!button){selectTab("timeline");return}
+          button.scrollIntoView({block:"center"});button.focus();button.click();
+        }}
         select={selectTab}
       />}
       <JobTabs activeTab={activeTab} selectTab={selectTab} layoutsEnabled={layoutsEnabled} salesEnabled={salesEnabled}/>
 
       <div className="rounded-b-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
-        {salesEnabled && activeTab==="materials" && <Materials jobId={job.id} initialOrder={searchParams.get("po")??""}/>}
+        {salesEnabled && activeTab==="materials" && <Materials jobId={job.id} initialOrder={searchParams.get("po")??""} showOrders={searchParams.has("orders")}/>}
         {salesEnabled && (
           <section hidden={activeTab !== "sales"} aria-label="Sales">
             <JobSales job={job} customer={customer} qf={currentQfNumber} status={currentStatus}/>

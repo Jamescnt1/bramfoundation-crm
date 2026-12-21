@@ -11,10 +11,10 @@ import {useSession} from "./Session";
 
 const qty=(n:number)=>(n/1000).toLocaleString("en-US",{maximumFractionDigits:3});
 const tabs=["Requirements","Inventory","Purchase orders"] as const;
-export default function Materials({jobId,initialOrder=""}:{jobId?:string;initialOrder?:string}){
+export default function Materials({jobId,initialOrder="",showOrders=false}:{jobId?:string;initialOrder?:string;showOrders?:boolean}){
   const {jobs,stock,setStock,directory,ready:loaded}=useSession();
   const products=(liveFms?directory.products:catalog).filter(p=>p.kind==="Material");
-  const [tab,select]=useState<typeof tabs[number]>(initialOrder?"Purchase orders":jobId?"Requirements":"Inventory");
+  const [tab,select]=useState<typeof tabs[number]>(showOrders||initialOrder?"Purchase orders":jobId?"Requirements":"Inventory");
   const [query,search]=useState(initialOrder);
   const [status,notify]=useState("");
   if(!loaded)return <p>Waiting for saved FMS records…</p>;
