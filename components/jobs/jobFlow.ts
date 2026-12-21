@@ -128,7 +128,7 @@ export function jobFlow(f: Facts, data?: Data) {
     orders: orders.length
       ? orders.length - open.length + " / " + orders.length + " orders complete"
       : "",
-    fmsMaterial: !!items.length,
+    fmsMaterial: !!data && (!!items.length || !scopes.length),
   };
   function action(
     stage: number,
@@ -144,7 +144,7 @@ export function jobFlow(f: Facts, data?: Data) {
     return action(
       0,
       "Job marked lost",
-      "No production action recommended.",
+      "No further work is recommended.",
       "View history",
       "timeline",
     );
@@ -224,10 +224,10 @@ export function jobFlow(f: Facts, data?: Data) {
   if (f.incomplete)
     return action(
       1,
-      "Verify production records",
+      "Verify job records",
       "Calendar or scope data could not be loaded.",
-      "Open production",
-      "production",
+      "Open calendar",
+      "calendar",
     );
   if (blocked)
     return action(
@@ -236,16 +236,16 @@ export function jobFlow(f: Facts, data?: Data) {
       "Material status · " +
         material +
         ". Confirm readiness before installation.",
-      "Open production",
-      "production",
+      "Open calendar",
+      "calendar",
     );
   if (!sales.length && !scopes.length && !installs.length)
     return action(
       1,
       "Verify approved scope",
       "Material and labor requirements are not verified.",
-      "Open production",
-      "production",
+      data ? "Review Sales" : "Review files",
+      data ? "sales" : "files",
     );
   if (
     open.some(
@@ -266,8 +266,8 @@ export function jobFlow(f: Facts, data?: Data) {
       2,
       "Assign remaining labor on " + labor.id,
       "Choose the crew, phase and dates in Installer work orders.",
-      "Open Install",
-      "production",
+      "Open calendar",
+      "calendar",
     );
   if (unscheduled || (!installs.length && (f.installation || open.length)))
     return action(
@@ -277,8 +277,8 @@ export function jobFlow(f: Facts, data?: Data) {
         ? (unscheduled.description || unscheduled.category.name) +
             " needs a date."
         : "A prepared order does not confirm a calendar booking.",
-      "Open production",
-      "production",
+      "Open calendar",
+      "calendar",
     );
   const tentative = installs.find(
     (a) =>
@@ -323,16 +323,16 @@ export function jobFlow(f: Facts, data?: Data) {
       3,
       "Check installation and punch items",
       "Verify each phase and outstanding completion checks.",
-      "Open production",
-      "production",
+      "Open calendar",
+      "calendar",
     );
   if (f.installation == null && !installs.length && !orders.length)
     return action(
       2,
       "Verify installation requirements",
       "Crew and scope requirements are not verified.",
-      "Open production",
-      "production",
+      "Open calendar",
+      "calendar",
     );
   return action(
     4,

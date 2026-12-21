@@ -30,7 +30,7 @@ export default function PipelineCard({
   const missingRequiredContract =
     ["approved", "materials_ordered", "install_scheduled", "complete", "lost", "Approved", "Materials Ordered", "Install Scheduled", "Complete", "Lost"].includes(job.status)
     && !job.contract_amount;
-  const production = job.production_summary;
+
 
   return (
     <article
@@ -85,14 +85,6 @@ export default function PipelineCard({
           <span className={`inline-flex shrink-0 items-center rounded bg-red-50 py-0.5 font-semibold text-red-700 ${cardSize === "small" ? "gap-0.5 px-1 text-[9px]" : "gap-1 px-1.5 text-[10px]"}`} title="Contract Amount is required at this pipeline stage">
             <AlertTriangle className={cardSize === "small" ? "h-2.5 w-2.5" : "h-3 w-3"} aria-hidden="true" />
             $
-          </span>
-        ) : null}
-        {production && production.total_steps > 0 ? (
-          <span
-            className={`inline-flex shrink-0 items-center rounded py-0.5 font-semibold ${cardSize === "small" ? "px-1 text-[9px]" : "px-1.5 text-[10px]"} ${production.needs_attention ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200" : production.completed_steps === production.total_steps ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`}
-            title={`Production: ${production.completed_steps}/${production.total_steps} milestones complete`}
-          >
-            P {production.completed_steps}/{production.total_steps}{production.needs_attention ? " !" : ""}
           </span>
         ) : null}
         {job.on_hold ? <span className={`shrink-0 rounded bg-amber-50 py-0.5 font-semibold text-amber-800 ring-1 ring-amber-200 ${cardSize === "small" ? "px-1 text-[9px]" : "px-1.5 text-[10px]"}`} title={`${job.hold_reason ?? "On hold"}${job.hold_until ? ` until ${formatDate(job.hold_until)}` : ""}`}>Hold</span> : null}

@@ -41,9 +41,9 @@ export default function Overview({
   );
   const target = flow.target;
   const items: [string, string, JobWorkspaceTab][] = [
-    ["Materials", flow.material, flow.fmsMaterial ? "materials" : "production"],
+    ["Materials", flow.material, flow.fmsMaterial ? "materials" : facts.scopes.length ? "calendar" : "files"],
     ["Installation", flow.calendar, "calendar"],
-    ["Work orders", flow.work, "production"],
+    ["Work orders", flow.work, "calendar"],
   ];
   return (
     <section

@@ -137,7 +137,7 @@ export default async function PrintJobPage({
           ) : null}
 
           {options.production ? (
-            <PrintSection title="Production" compact>
+            <PrintSection title="Materials and installation" compact>
               {visibleScopes.length ? (
                 <div className="divide-y divide-slate-200 rounded-md border border-slate-200">
                   {visibleScopes.map((scope) => {
@@ -147,7 +147,7 @@ export default async function PrintJobPage({
                     return (
                       <div key={scope.id} className="grid grid-cols-[1fr_5.5rem] gap-2 px-2 py-1.5">
                         <div className="min-w-0">
-                          <p className="truncate font-semibold">{scope.description || scope.category?.name || "Production scope"}</p>
+                          <p className="truncate font-semibold">{scope.description || scope.category?.name || "Job scope"}</p>
                           <p className="truncate text-slate-600">{installation?.installer_name ?? "Installer not assigned"}{scope.issue_note ? ` · Issue: ${truncate(scope.issue_note, 80)}` : ""}</p>
                         </div>
                         <div className="text-right">
@@ -158,8 +158,8 @@ export default async function PrintJobPage({
                     );
                   })}
                 </div>
-              ) : <EmptyText>No production scopes.</EmptyText>}
-              {materialScopes.length > visibleScopes.length ? <MoreText count={materialScopes.length - visibleScopes.length} label="production scopes" /> : null}
+              ) : <EmptyText>No job scopes.</EmptyText>}
+              {materialScopes.length > visibleScopes.length ? <MoreText count={materialScopes.length - visibleScopes.length} label="job scopes" /> : null}
             </PrintSection>
           ) : null}
         </div>

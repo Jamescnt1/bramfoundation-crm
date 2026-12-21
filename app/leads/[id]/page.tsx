@@ -65,7 +65,6 @@ export default async function JobWorkspacePage({ params, searchParams }: Props) 
     permissionsResult,
     stagesResult,
     appointmentTypesResult,
-    globalMaterialCategoriesResult,
   ] = await Promise.all([
     safe(getActiveEmployees(), []),
     safe(getActiveInstallerCrews(), []),
@@ -73,7 +72,6 @@ export default async function JobWorkspacePage({ params, searchParams }: Props) 
     safe(getGrantedPermissions(requestedPermissions), new Set<PermissionKey>()),
     safe(getPipelineStages(), []),
     safe<AppointmentTypeDefinition[]>(getAppointmentTypes(), []),
-    safe<MaterialCategory[]>(getMaterialCategories(), []),
   ]);
 
   let activitiesResult = emptyResult<JobActivity[]>([]);
@@ -99,7 +97,7 @@ export default async function JobWorkspacePage({ params, searchParams }: Props) 
   let layoutManagePermissionResult = emptyResult(false);
   let layoutArchivePermissionResult = emptyResult(false);
   let materialScopesResult = emptyResult<MaterialScope[]>([]);
-  let materialCategoriesResult = globalMaterialCategoriesResult;
+  let materialCategoriesResult = emptyResult<MaterialCategory[]>([]);
 
   const grantedPermissions = permissionsResult.value;
   const statusPermissionResult = emptyResult(grantedPermissions.has("pipeline.manage"));
@@ -127,14 +125,12 @@ export default async function JobWorkspacePage({ params, searchParams }: Props) 
       safe(getTasks({ jobId: job.id }), []),
       safe(getTaskTypes(), []),
     ]);
-  } else if (activeTab === "calendar" || activeTab === "production") {
-    if (activeTab === "production") {
-      [appointmentsResult, materialScopesResult, materialCategoriesResult] = await Promise.all([
-        safe(getAppointmentsByJobId(job.id), []),
-        safe(getJobMaterialScopes(job.id), []),
-        Promise.resolve(globalMaterialCategoriesResult),
-      ]);
-    } else appointmentsResult = await safe(getAppointmentsByJobId(job.id), []);
+  } else if (activeTab === "calendar") {
+    [appointmentsResult, materialScopesResult, materialCategoriesResult] = await Promise.all([
+      safe(getAppointmentsByJobId(job.id), []),
+      safe(getJobMaterialScopes(job.id), []),
+      safe<MaterialCategory[]>(getMaterialCategories(), []),
+    ]);
   } else if (activeTab === "files" || activeTab === "photos") {
     attachmentsResult = await safe(getJobAttachments(job.id), []);
     manageAttachmentsResult = emptyResult(grantedPermissions.has("attachments.manage"));

@@ -672,7 +672,7 @@ export default function AppointmentDialog({
 
             {["installation", "job_walk"].includes(appointmentType) ? (
               <fieldset className="rounded-lg border border-gray-200 p-3">
-                <legend className="px-1 text-sm font-semibold text-gray-900">Production scopes</legend>
+                <legend className="px-1 text-sm font-semibold text-gray-900">Job scopes</legend>
                 <p className="mt-1 text-xs text-gray-500">Choose which production scopes this {appointmentType === "job_walk" ? "job walk" : "crew appointment"} completes.</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   {productionScopes.filter((scope) => scope.job_id === jobId).map((scope) => <label key={scope.id} className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${materialScopeIds.includes(scope.id) ? "border-[#3f6e8c] bg-blue-50" : "border-gray-200"}`}><input type="checkbox" checked={materialScopeIds.includes(scope.id)} onChange={(event) => { const next = event.target.checked ? [...materialScopeIds, scope.id] : materialScopeIds.filter((id) => id !== scope.id); setMaterialScopeIds(next); if (appointmentType === "installation") { const labels = productionScopes.filter((item) => next.includes(item.id)).map((item) => item.label); setInstallationScope(labels.join(", ")); } }} /><span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#3f6e8c] px-1 text-[10px] font-bold text-white">{scope.abbreviation}</span>{scope.label}</label>)}

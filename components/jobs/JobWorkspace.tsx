@@ -41,9 +41,7 @@ import JobNotesPanel from "@/components/jobs/JobNotesPanel";
 import type { JobNote } from "@/lib/services/job-notes";
 import { formatDateTime as formatCompanyDateTime } from "@/lib/date-time";
 import type { MaterialCategory, MaterialScope, ProductionSummary } from "@/components/production/types";
-import ProductionProgress from "@/components/production/ProductionProgress";
 import ProductionWorkspace from "@/components/production/ProductionWorkspace";
-import { addMaterialScopeAction } from "@/app/leads/[id]/production/actions";
 import JobHoldDialog from "@/components/jobs/JobHoldDialog";
 import { releaseJobHoldAction } from "@/app/leads/[id]/hold/actions";
 import CustomerSmsPanel from "@/components/sms/CustomerSmsPanel";
@@ -187,7 +185,7 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
     await saveStatus(nextStatus);
   }
 
-  async function saveStatus(nextStatus: PipelineStage, qfNumber?: string, contractAmount?: string, installationRequired?: boolean, materialCategoryIds?: string[]) {
+  async function saveStatus(nextStatus: PipelineStage, qfNumber?: string, contractAmount?: string, installationRequired?: boolean) {
     const previousStatus = currentStatus;
     const previousQfNumber = currentQfNumber;
     const previousContractAmount = currentContractAmount;
@@ -200,9 +198,6 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
     if (installationRequired !== undefined) setCurrentInstallationRequired(installationRequired);
 
     try {
-      if (materialCategoryIds?.length) {
-        await Promise.all(materialCategoryIds.map((categoryId) => addMaterialScopeAction({ jobId: job.id, categoryId, description: "" })));
-      }
       const updated = await changeJobPipelineStatus(job.id, nextStatus, qfNumber, contractAmount, installationRequired);
       setCurrentStatus(updated.status);
       setCurrentQfNumber(updated.qfloors_job_number);
@@ -383,15 +378,6 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
               </div>
 
               <div className="space-y-3">
-                <WorkspaceCard title="Production Progress">
-                  <ProductionProgress
-                    scopes={materialScopes}
-                    summary={productionSummary}
-                    compact
-                    onOpen={() => selectTab("production")}
-                  />
-                </WorkspaceCard>
-
                 <WorkspaceCard title="Appointments" count={appointments.length}>
                   {appointments.length ? (
                     <div className="space-y-4">
@@ -474,6 +460,7 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
 
         {activeTab === "calendar" ? (
           <section>
+            {salesEnabled&&<InstallOrders job={job.id} name={job.customer_name} address={job.address??""}/>}
             <WorkspaceCard title="Calendar" count={appointments.length} action={<Link href="/calendar" className="text-xs font-semibold text-gray-700 hover:underline">Open full calendar</Link>}>
               <div className="mb-3 flex flex-wrap gap-1.5">
                 <QuickButton onClick={() => schedule()}>Schedule</QuickButton>
@@ -484,13 +471,10 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
                 </div>
               ) : <WorkspaceEmpty text="No calendar events are linked to this job." />}
             </WorkspaceCard>
-          </section>
-        ) : null}
-
-        {activeTab === "production" ? (
-          <section>
-            {salesEnabled&&<InstallOrders job={job.id} name={job.customer_name} address={job.address??""}/>}
+            {materialScopes.length>0&&<details className="mt-3 rounded-xl border border-gray-200 bg-white p-3">
+              <summary className="cursor-pointer text-sm font-semibold text-primary">Existing job scopes and completion checks ({materialScopes.length})</summary>
             <ProductionWorkspace jobId={job.id} scopes={materialScopes} categories={materialCategories} summary={productionSummary} appointments={appointments} installationRequired={currentInstallationRequired} onSchedule={(scopeId, type = "installation") => schedule(type, scopeId ? [scopeId] : [])} onEditInstallation={editInstallation} />
+            </details>}
           </section>
         ) : null}
 
@@ -562,7 +546,7 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
             currentInstallationRequired &&
             !workOrdersReady
           }
-          installationsHref={`/leads/${job.id}?tab=production`}
+          installationsHref={`/leads/${job.id}?tab=calendar`}
           onScheduleInstall={() => {
             setPendingStatus(null);
             schedule("installation");
@@ -586,8 +570,6 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
                 installationAppointments.length === 0)
             );
           })()}
-          showProductionSetup={resolveConfiguredStage(pendingStatus, stages)?.slug === "in_progress" && resolveConfiguredStage(currentStatus, stages)?.slug !== "in_progress" && materialScopes.length === 0}
-          materialCategories={materialCategories.map(({ id, name, abbreviation }) => ({ id, name, abbreviation }))}
           initialInstallationRequired={currentInstallationRequired}
           isSaving={statusSaving}
           errorMessage={statusError}
@@ -597,7 +579,7 @@ export default function JobWorkspace({ overviewIncomplete, salesEnabled, activeT
               setStatusError("");
             }
           }}
-          onConfirm={({ qfNumber, contractAmount, installationRequired, materialCategoryIds }) => void saveStatus(pendingStatus, qfNumber, contractAmount, installationRequired, materialCategoryIds)}
+          onConfirm={({ qfNumber, contractAmount, installationRequired }) => void saveStatus(pendingStatus, qfNumber, contractAmount, installationRequired)}
         />
       ) : null}
     </>

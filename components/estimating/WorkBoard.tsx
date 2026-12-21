@@ -14,7 +14,7 @@ export default function WorkBoard(){
  const matches=(...fields:string[])=>fields.join(" ").toLowerCase().includes(query.trim().toLowerCase());
  const sales=Object.entries(jobs).flatMap(([job,{book,name}])=>book.docs
    .filter(d=>d.status==="Approved"&&!d.credit&&["SO","CO"].includes(d.kind))
-   .map(source=>({job,name,source,docs:book.docs,href:"/leads/"+job+"?tab=production"})));
+   .map(source=>({job,name,source,docs:book.docs,href:"/leads/"+job+"?tab=calendar"})));
  const orders=directory.work.map(w=>{
    const sale=sales.find(s=>s.job===w.job&&s.source.id===w.source)!;
    const status=directory.closures?.find(c=>c.order===w.id)?.status??"Open";
@@ -32,7 +32,7 @@ export default function WorkBoard(){
  return <main className="p-4 sm:p-6"><div className="materials">
    <style>{materialsStyles}</style>
    <header><div><small>FOUNDATION · INSTALLATION</small><h1>Work Orders</h1>
-     <p>Prepare from an approved sale or change order in Job → Install. Save FMS changes after review.</p></div>
+     <p>Prepare from an approved sale or change order in Job → Calendar. Save FMS changes after review.</p></div>
      <Link href="/materials">Materials &amp; Inventory</Link></header>
    <div className="stats">
      <div>Unassigned labor lines<b>{unassigned.reduce((n,s)=>n+s.lines.length,0)}</b></div>
@@ -43,7 +43,7 @@ export default function WorkBoard(){
      <input type="search" placeholder="Job, crew, phase or order" value={query} onChange={e=>search(e.target.value)}/></div>
    {filter==="Open"&&<section><h2>Needs assignment</h2>
      {unassigned.filter(s=>matches(s.name,s.source.id,...s.lines.map(l=>l.description))).map(s=><p key={s.job+s.source.id}>
-       <Link href={s.href}>{s.name} · {s.source.id}</Link> — {s.lines.map(l=>l.description).join(", ")} · Open Install and select {s.source.id} → Installer work orders
+       <Link href={s.href}>{s.name} · {s.source.id}</Link> — {s.lines.map(l=>l.description).join(", ")} · Open Calendar and select {s.source.id} → Installer work orders
      </p>)}
      {!unassigned.length&&<p>No unassigned labor on approved sales.</p>}
    </section>}
@@ -53,7 +53,7 @@ export default function WorkBoard(){
        <strong>{status} · {w.crew} · {(calculate(w.lines).direct/100).toLocaleString("en-US",{style:"currency",currency:"USD"})}</strong></div>
      <p>{w.start.replace("T"," ")} – {w.end.replace("T"," ")} · {w.source} · {w.lines.map(l=>l.description).join(", ")}</p>
      {status==="Open"&&<p>{missing.length?"Awaiting allocation · "+missing.map(l=>l.description).join(", "):materials.length?"Materials reserved · verify pickup":"No materials selected"} {w.pickup&&" · "+w.pickup+" · "+w.reference}</p>}
-     {w.site===undefined&&<small>Older order without a saved address. Open Install for the current job address.</small>}
+     {w.site===undefined&&<small>Older order without a saved address. Open Calendar for the current job address.</small>}
      <WorkOrders {...sale} only={w.id} address="Verify address in Sales"/>
    </section>)}
    <small>Open orders are prepared only. Printing does not send email, change calendars or close CRM tasks.</small>

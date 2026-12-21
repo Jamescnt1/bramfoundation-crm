@@ -16,7 +16,7 @@ export default function JobTabs({
 }: Props) {
   const nav = jobTabs(salesEnabled, layoutsEnabled);
   const main = nav.filter(([id]) =>
-    ["overview", "sales", "materials", "production", "files"].includes(id),
+    ["overview", "sales", "materials", "calendar", "files"].includes(id),
   );
   const more = nav.filter((item) => !main.includes(item));
   const secondary = more.find(([id]) => id === activeTab);
@@ -45,7 +45,7 @@ export default function JobTabs({
                 : "text-gray-700 hover:bg-accent")
             }
           >
-            {id === "production" ? "Install" : label}
+            {label}
           </button>
         ))}
       </div>

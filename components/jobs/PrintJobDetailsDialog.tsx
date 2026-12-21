@@ -27,7 +27,7 @@ const optionLabels: Array<{
 }> = [
   { id: "contacts", label: "Contacts", description: "Company, project, and job-site contacts" },
   { id: "schedule", label: "Schedule", description: "Upcoming appointments and installation dates" },
-  { id: "production", label: "Production", description: "Material status, ETA, and installer assignment" },
+  { id: "production", label: "Materials and installation", description: "Material status, ETA, and installer assignment" },
   { id: "jobNotes", label: "Job information notes", description: "The notes saved on the job record" },
   { id: "employeeNotes", label: "Recent employee notes", description: "Internal notes — include only when appropriate" },
   { id: "accessCode", label: "Lock-box / access code", description: "Sensitive site-access information" },

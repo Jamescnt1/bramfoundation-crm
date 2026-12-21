@@ -7,7 +7,7 @@ export function canUseSales(employee: {active:boolean;role:string} | null) {
 
 const tabs = [
   ["overview","Overview"], ["sales","Sales"], ["materials","Materials"], ["notes","Notes"], ["timeline","Timeline"],
-  ["tasks","Tasks"], ["calendar","Calendar"], ["production","Production"], ["files","Files"],
+  ["tasks","Tasks"], ["calendar","Calendar"], ["files","Files"],
   ["layouts","Layouts"], ["photos","Photos"], ["communications","Communications"],
 ] as const;
 export type JobWorkspaceTab = typeof tabs[number][0];
@@ -17,6 +17,6 @@ export function jobTabs(sales:boolean, layouts:boolean) {
 }
 
 export function resolveJobTab(tab:string | undefined,sales:boolean,layouts:boolean):JobWorkspaceTab {
-  const requested = tab === "installations" ? "production" : tab;
+  const requested = tab === "installations" || tab === "production" ? "calendar" : tab;
   return jobTabs(sales,layouts).find(([id])=>id===requested)?.[0] ?? "overview";
 }

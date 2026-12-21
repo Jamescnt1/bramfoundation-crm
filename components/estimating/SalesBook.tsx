@@ -165,7 +165,7 @@ export default function SalesBook({jobId,header,context}:{jobId:string;header:Re
           }}>Retry scheduling tasks</button>}
           <p role="status">{notice}</p>
         </details>}
-        {costs&&!d.credit&&d.status==="Approved"&&(d.kind==="SO"||d.kind==="CO")&&<div className="flex flex-wrap gap-4 py-2 font-semibold text-primary"><Link href={`/leads/${jobId}?tab=materials`}>Review materials</Link><Link href={`/leads/${jobId}?tab=production`}>Installer work orders</Link><Link href={`/leads/${jobId}?tab=tasks`}>Scheduling tasks</Link></div>}
+        {costs&&!d.credit&&d.status==="Approved"&&(d.kind==="SO"||d.kind==="CO")&&<div className="flex flex-wrap gap-4 py-2 font-semibold text-primary"><Link href={`/leads/${jobId}?tab=materials`}>Review materials</Link><Link href={`/leads/${jobId}?tab=calendar`}>Installer work orders</Link><Link href={`/leads/${jobId}?tab=tasks`}>Scheduling tasks</Link></div>}
         {open.length>0&&<details className="billing"><summary>Invoice or remove scope · {money(open.reduce((sum,r)=>sum+r.remaining,0))} available</summary>
           <p>Enter a progress amount or select full lines. Leave unrelated rows blank. Tax is a separate line.</p>
           {[...new Set(open.map(r=>r.line.phase.trim()).filter(Boolean))].map(phase=>
