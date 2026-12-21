@@ -1,3 +1,4 @@
+import {checkAP,emptyAP,methods} from "@/components/materials/payables";
 import {z} from "zod";
 import {isDeepStrictEqual as same} from "node:util";
 import {calculate,kinds} from "@/components/estimating/estimate";
@@ -8,18 +9,27 @@ const text=z.string().max(4000),id=z.string().min(1).max(120),qty=z.int().positi
 const line=z.strictObject({id,description:text,kind:z.enum(kinds),sku:text.optional(),brand:text.optional(),unit:text,quantity:text,sell:text,cost:text,basis:z.enum(["unit","total"]),crew:text,phase:text,start:text,end:text});
 const doc=z.strictObject({id,kind:z.enum(["EST","SO","CO","INV"]),status:z.enum(["Approved","Issued","Superseded","Declined","Draft"]),source:id.optional(),origin:id.optional(),title:text,notes:text,lines:z.array(line),credit:z.boolean().optional(),charges:map.optional(),created:text});
 const price=z.string().regex(/^\d{1,7}(\.\d{1,2})?$/);
-const product=z.strictObject({sku:id,brand:text,kind:z.enum(["Material","Labor"]),description:id,unit:id,sell:price,cost:price,vendor:text.optional(),color:text.optional(),pack:text.optional(),waste:text.optional(),freight:text.optional(),accessories:text.optional()});
+const product=z.strictObject({sku:id,brand:text,qf:z.array(text).length(33).optional(),heading:z.boolean().optional(),dropped:z.boolean().optional(),productType:text.optional(),kind:z.enum(["Material","Labor"]),description:id,unit:id,sell:price,cost:price,vendor:text.optional(),color:text.optional(),pack:text.optional(),waste:text.optional(),freight:text.optional(),accessories:text.optional()});
 const work=z.strictObject({id,job:z.uuid(),source:id,crew:id,phase:id,start:id,end:id,pickup:text,reference:text,lines:z.array(line).min(1)});
 const order=z.strictObject({id,key:text,sku:id,vendor:id,quantity:qty,reference:text.optional(),eta:text.optional(),receipts:z.array(z.strictObject({ref:id,quantity:qty}))});
+const apSchema=z.strictObject({
+ accounts:z.array(id.max(80).refine(x=>!/[0-9]{5}/.test(x))),
+ bills:z.array(z.strictObject({id,vendor:id,invoice:id,date:z.iso.date(),due:z.iso.date(),reason:text,
+   lines:z.array(z.strictObject({po:id,quantity:qty,amount:z.int().nonnegative()})).min(1),tax:z.int().nonnegative(),freight:z.int().nonnegative()})),
+ payments:z.array(z.strictObject({id,bill:id,account:id,date:z.iso.date(),method:z.enum(methods),reference:id,amount:qty}))
+});
 export const schema=z.strictObject({revision:z.int().nonnegative(),data:z.strictObject({
  jobs:z.record(z.uuid(),z.strictObject({name:text,book:z.strictObject({active:id,docs:z.array(doc).min(1)})})),
  stock:z.strictObject({reserved:z.record(text,qty),orders:z.array(order)}),
- directory:z.strictObject({products:z.array(product),vendors:z.array(id),rates:z.array(z.strictObject({installer:id,sku:id,level:id,pay:price})),work:z.array(work),accounts:z.record(id,text)})
+ directory:z.strictObject({ap:apSchema.optional(),products:z.array(product),vendors:z.array(id),rates:z.array(z.strictObject({installer:id,sku:id,level:id,pay:price})),work:z.array(work),accounts:z.record(id,text)})
 })});
 function check(ok:unknown){if(!ok)throw Error("Invalid revision")}
 function unique(keys:string[]){check(new Set(keys).size===keys.length)}
 export function validate(data:Data,prev:Data){
  const {stock,jobs,directory}=data;
+ const before=prev.directory.ap??emptyAP,after=directory.ap??emptyAP;
+ for(const key of ["accounts","bills","payments"] as const)check(same(before[key],after[key].slice(0,before[key].length)));
+ checkAP(after,stock,jobs,before);
  unique(directory.products.map(p=>p.sku));unique(directory.vendors);
  for(const p of prev.directory.products)check(directory.products.some(n=>n.sku===p.sku&&n.unit===p.unit&&n.kind===p.kind));
  for(const key of Object.keys(prev.jobs))check(jobs[key]);
@@ -59,7 +69,7 @@ export function validate(data:Data,prev:Data){
  const all=needs(jobs);
  unique(stock.orders.map(o=>o.id));
  for(const [i,old] of prev.stock.orders.entries()){
-  const next=stock.orders[i];check(next&&same({...next,reference:old.reference,eta:old.eta,receipts:old.receipts},old));
+  const next=stock.orders[i];check(next&&same({...next,reference:old.reference,eta:old.eta,receipts:old.receipts},{...old,reference:old.reference,eta:old.eta}));
   if(old.reference)check(next.reference===old.reference&&next.eta===old.eta);
   check(same(old.receipts,next.receipts.slice(0,old.receipts.length)));
  }

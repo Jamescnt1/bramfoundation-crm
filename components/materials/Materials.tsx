@@ -1,4 +1,5 @@
 "use client";
+import {billed,emptyAP} from "./payables";
 import {materialsStyles} from "./styles";
 import {liveFms} from "../../lib/features/job-sales";
 import Link from "next/link";
@@ -85,7 +86,7 @@ export default function Materials({jobId}:{jobId?:string}){
         const left=o.quantity-received(o);
         return <section key={o.id}>
           <h2>{o.id} · {o.vendor} · {o.sku}</h2>
-          <p>{need?.name} · Ordered {qty(o.quantity)} {need?.unit} · Received {qty(received(o))} · Outstanding {qty(left)}</p>
+          <p>{need?.name} · Ordered {qty(o.quantity)} {need?.unit} · Received {qty(received(o))} · Outstanding {qty(left)} · Billed {qty(billed(directory.ap??emptyAP,o.id))}</p>
           {o.reference&&<p>Vendor reference {o.reference} · ETA {o.eta}</p>}
           {o.receipts.map(r=><small key={r.ref}>Receipt {r.ref} · {qty(r.quantity)}</small>)}
           {!need?<strong>Scope removed · Review outstanding order with vendor</strong>:!o.reference?

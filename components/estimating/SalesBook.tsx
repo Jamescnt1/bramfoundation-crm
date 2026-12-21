@@ -160,7 +160,7 @@ export default function SalesBook({jobId,header,context}:{jobId:string;header:Re
             </div>}
           </>}
         </section>:<fieldset disabled={!draft} style={{minWidth:0}}>
-          <EstimateDemo key={d.id} entry={{items:liveFms?directory.products.map(({sku,description,brand,unit,kind,sell,cost,color})=>({sku,description:color?description+" · "+color:description,brand,unit,kind,sell,cost})):undefined,lines:d.lines,setLines:lines=>patch({lines}),notes:d.notes,setNotes:notes=>patch({notes}),show:costs&&!whole,locked:!draft}}/>
+          <EstimateDemo key={d.id} entry={{items:liveFms?directory.products.filter(p=>!p.dropped&&!p.heading).map(({sku,description,brand,unit,kind,sell,cost,color,qf})=>({sku,description:color?description+" · "+color:description,brand,unit,kind,sell:qf&&!Number(sell)?"":sell,cost})):undefined,lines:d.lines,setLines:lines=>patch({lines}),notes:d.notes,setNotes:notes=>patch({notes}),show:costs&&!whole,locked:!draft}}/>
         </fieldset>}
       </div>
     </div>

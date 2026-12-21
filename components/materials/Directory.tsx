@@ -1,4 +1,6 @@
 "use client";
+import Payables from "./BillRegister";
+import CatalogFiles from "./CatalogFiles";
 import {materialsStyles} from "./styles";
 import {useState} from "react";
 import {useSession} from "./Session";
@@ -21,7 +23,7 @@ export default function DirectoryPage({accounting=false}:{accounting?:boolean}) 
       <header><div>
         <small>FOUNDATION · FMS BETA</small>
         <h1>{accounting ? "Accounting" : "Products & Vendors"}</h1>
-        <p>{accounting ? "Map accounts and export job summaries for your accountant." : "Manage vendors, product pricing, labor and installer rates."}</p>
+        <p>{accounting ? "Match vendor bills to purchase orders, record payments and review accountant exports." : "Manage vendors, product pricing, labor and installer rates."}</p>
       </div></header>
       {ready ? <Directory accounting={accounting}/> : <p>Waiting for saved FMS records…</p>}
     </div>
@@ -39,16 +41,17 @@ function Directory({accounting=false}:{accounting?:boolean}){
   const pack=Number(p.pack||1);
   const boxes=Math.ceil(Number(area)*(100+Number(p.waste||0))/(100*pack)-1e-9);
   function field(k:keyof Product,label:string,numeric=false,required=false){
-    return <label>{label}<input maxLength={120} disabled={!!key&&["unit","sku"].includes(k)} required={required} type={numeric?"number":"text"} step={k==="pack"?0.001:0.01} min={k==="pack"?0.001:0} max={9999999} value={p[k]??""} onChange={e=>edit({...p,[k]:e.target.value})}/></label>
+    return <label>{label}<input maxLength={120} disabled={!!key&&["unit","sku"].includes(k)} required={required} type={numeric?"number":"text"} step={k==="pack"?0.001:0.01} min={k==="pack"?0.001:0} max={9999999} value={String(p[k]??"")} onChange={e=>edit({...p,[k]:e.target.value})}/></label>
   }
-  if(accounting)return <section><h2>Account mapping · Review only</h2>
+  if(accounting)return <><Payables/><section><h2>Account mapping · Review only</h2>
     <p>Map accounts with your accountant before importing. Exports are summaries, not journal entries. No posting or tax filing.</p>
     {accounts.map(a=><label key={a} className="block">{a} <input placeholder="QuickBooks account" value={d.accounts[a]??""} onChange={e=>update({...d,accounts:{...d.accounts,[a]:e.target.value}})}/></label>)}
     <button onClick={()=>exportCsv("account-map",[["Category","QuickBooks account"],...accounts.map(a=>[a,d.accounts[a]??""])])}>Export mapping</button>{" "}
     <button onClick={()=>exportCsv("job-review",[["Job ID","Job","Contracted USD","Invoiced USD","Estimated direct cost USD","Tax USD"],...Object.entries(jobs).map(([id,j])=>{
       const f=financials(j.book.docs);return [id,j.name,...[f.total,f.billed,f.direct,f.total-f.revenue].map(n=>(n/100).toFixed(2))]
-    })])}>Export job summaries</button></section>;
+    })])}>Export job summaries</button></section></>;
   return <>
+    <CatalogFiles/>
     <section><h2>Vendors</h2>
       <form onSubmit={e=>{e.preventDefault();const vendor=String(new FormData(e.currentTarget).get("vendor")).trim();
         if(vendor&&!d.vendors.some(x=>x.toLowerCase()===vendor.toLowerCase())){update({...d,vendors:[...d.vendors,vendor]});e.currentTarget.reset()}}}>
@@ -68,7 +71,7 @@ function Directory({accounting=false}:{accounting?:boolean}){
         <select aria-label="Type" disabled={!!key} value={p.kind} onChange={e=>edit({...blank,kind:e.target.value as Product["kind"]})}><option>Material</option><option>Labor</option></select>
         {field("sku","SKU",false,true)}{field("description","Style / service",false,true)}{field("unit","Unit",false,true)}
         {material&&<><select aria-label="Vendor" value={p.vendor??""} onChange={e=>edit({...p,vendor:e.target.value})}><option value="">Vendor</option>{d.vendors.map(v=><option key={v}>{v}</option>)}</select>
-        {field("brand","Manufacturer")}{field("color","Color")}{field("pack","Units per carton",true)}{field("waste","Waste %",true)}{field("freight","Freight / unit",true)}{field("accessories","Related SKUs")}</>}
+        {field("brand","Manufacturer")}{!p.qf&&field("productType","QFloors product type")}{field("color","Color")}{field("pack","Units per carton",true)}{field("waste","Waste %",true)}{field("freight","Freight / unit",true)}{field("accessories","Related SKUs")}</>}
         {field("cost",material?"Dealer cost":"Standard pay",true,true)}
         <label>Margin %<input type="number" min="0" max="99.99" step="0.01" value={margin} onChange={e=>target(e.target.value)}/></label>
         <button type="button" disabled={!p.cost||!margin||Number(margin)>=100||Number(margin)<0} onClick={()=>edit({...p,sell:((Number(p.cost)+Number(p.freight||0))/(1-Number(margin)/100)).toFixed(2)})}>Calculate price</button>
